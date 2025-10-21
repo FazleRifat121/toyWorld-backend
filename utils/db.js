@@ -1,14 +1,19 @@
 import { MongoClient } from "mongodb";
 
 let client;
-let db;
+let clientPromise;
 
-export async function connectToDatabase() {
-	if (db) return { db, client };
+if (!process.env.MONGO_URI) throw new Error("MONGO_URI is required");
 
+if (process.env.NODE_ENV === "development") {
+	if (!global._mongoClientPromise) {
+		client = new MongoClient(process.env.MONGO_URI);
+		global._mongoClientPromise = client.connect();
+	}
+	clientPromise = global._mongoClientPromise;
+} else {
 	client = new MongoClient(process.env.MONGO_URI);
-	await client.connect();
-	db = client.db(process.env.DB_NAME);
-
-	return { db, client };
+	clientPromise = client.connect();
 }
+
+export default clientPromise;
